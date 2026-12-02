@@ -725,7 +725,7 @@ def ffmpeg_args(src, dst, prefs, encoder=None):
         video_codec_args = [
             "-c:v", "libx264",
             "-preset", "ultrafast",
-            "-threads", "1",
+            "-threads", "2",
             "-crf", str(quality["crf"])
         ]
         pixel_format = "yuv420p"
