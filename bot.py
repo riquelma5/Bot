@@ -724,7 +724,7 @@ def ffmpeg_args(src, dst, prefs, encoder=None):
     else:
         video_codec_args = [
             "-c:v", "libx264",
-            "-preset", "veryfast",
+            "-preset", "ultrafast",
             "-threads", "2",
             "-crf", str(quality["crf"])
         ]
