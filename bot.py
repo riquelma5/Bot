@@ -10,7 +10,7 @@ import tempfile
 import time
 from pathlib import Path
 
-from telethon import TelegramClient, events, Button, functions, types
+from telethon import TelegramClient, events, Button, functions, types, utils
 from telethon.sessions import StringSession
 from telethon.errors import MessageNotModifiedError
 
@@ -551,8 +551,11 @@ async def download_with_watchdog(message, destination, status, job_id):
     )
 
     download_task = asyncio.create_task(
-        message.download_media(
+        client.download_file(
+            utils.get_input_location(message),
             file=str(destination),
+            part_size_kb=512,
+            file_size=message.file.size or None,
             progress_callback=reporter.callback
         )
     )
