@@ -550,13 +550,17 @@ async def download_with_watchdog(message, destination, status, job_id):
         job_id
     )
 
+    # Obtener la ubicación MTProto del documento y su centro de datos.
+    dc_id, input_location = utils.get_input_location(message.document)
+
     download_task = asyncio.create_task(
         client.download_file(
-            utils.get_input_location(message),
+            input_location,
             file=str(destination),
             part_size_kb=512,
             file_size=message.file.size or None,
-            progress_callback=reporter.callback
+            progress_callback=reporter.callback,
+            dc_id=dc_id
         )
     )
 
