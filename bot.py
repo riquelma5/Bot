@@ -851,6 +851,8 @@ async def stop_process(process):
 
 async def _compress_video_once(src, dst, prefs, status, encoder, job_id):
 
+    duration = await get_video_duration(src)
+
     reporter = ProgressReporter(
         status,
         "Comprimiendo video con FFmpeg",
