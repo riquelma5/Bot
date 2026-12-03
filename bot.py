@@ -697,7 +697,7 @@ async def get_video_duration(path):
 # CONFIGURACION FFMPEG
 # =========================================================
 
-def ffmpeg_args(src, dst, prefs, encoder=None):
+def ffmpeg_args(src, dst, prefs, encoder=None, video_bitrate_kbps=None):
 
     quality = QUALITY_OPTIONS[prefs["quality"]]
     height = prefs["height"]
@@ -732,9 +732,21 @@ def ffmpeg_args(src, dst, prefs, encoder=None):
         video_codec_args = [
             "-c:v", "libx264",
             "-preset", "ultrafast",
-            "-threads", "2",
-            "-crf", str(quality["crf"])
+            "-threads", "2"
         ]
+
+        if video_bitrate_kbps:
+            # Bitrate medio calculado para acercarse al objetivo de tamaño.
+            # El límite máximo reduce los picos sin cambiar el preset rápido.
+            video_codec_args += [
+                "-b:v", f"{video_bitrate_kbps}k",
+                "-maxrate", f"{int(video_bitrate_kbps * 1.15)}k",
+                "-bufsize", f"{int(video_bitrate_kbps * 2)}k"
+            ]
+        else:
+            # Si no se puede conocer la duración, se conserva CRF automático.
+            video_codec_args += ["-crf", str(quality["crf"])]
+
         pixel_format = "yuv420p"
 
     return [
@@ -855,8 +867,29 @@ async def _compress_video_once(src, dst, prefs, status, encoder, job_id):
         job_id
     )
 
+    # Objetivo de salida: 145 MiB para dejar margen bajo el máximo de 150 MB.
+    # Se reserva espacio para audio y contenedor; el resto se asigna al video.
+    target_size_bytes = 145 * 1024 * 1024
+    video_bitrate_kbps = None
+
+    if duration and duration > 0 and encoder == "libx264":
+        usable_bits = target_size_bytes * 8 * 0.97
+        total_kbps = usable_bits / duration / 1000
+        video_bitrate_kbps = max(120, int(total_kbps - 96))
+        log.info(
+            "Bitrate automático: %s kbps de video para objetivo de 145 MiB "
+            "(duración %.1f s).",
+            video_bitrate_kbps,
+            duration
+        )
+    else:
+        log.warning(
+            "No se pudo calcular bitrate por duración o el codificador no es libx264; "
+            "se usará el modo de calidad CRF."
+        )
+
     process = await asyncio.create_subprocess_exec(
-        *ffmpeg_args(src, dst, prefs, encoder),
+        *ffmpeg_args(src, dst, prefs, encoder, video_bitrate_kbps),
         stdout=asyncio.subprocess.PIPE,
         stderr=asyncio.subprocess.PIPE
     )
