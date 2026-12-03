@@ -295,7 +295,7 @@ DEFAULT_SETTINGS = {
 QUALITY_OPTIONS = {
     "small": {
         "name": "Menor tamaño",
-        "crf": 30
+        "crf": 31
     },
     "balanced": {
         "name": "Equilibrada",
@@ -303,7 +303,7 @@ QUALITY_OPTIONS = {
     },
     "best": {
         "name": "Mejor calidad",
-        "crf": 24
+        "crf": 27
     }
 }
 
