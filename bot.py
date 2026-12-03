@@ -268,7 +268,7 @@ def get_queue_counts():
 def get_pending_jobs(limit=10):
     with db_connect() as conn:
         rows = conn.execute("""
-            SELECT id, file_name, file_size
+            SELECT id, file_name, file_size, batch_number
             FROM jobs
             WHERE status = 'pending'
             ORDER BY id ASC
@@ -1283,12 +1283,37 @@ async def queue_worker():
                 set_job_status(job_id, "failed")
 
         except asyncio.CancelledError:
-            set_job_status(job_id, "cancelled")
-
-            log.info(
-                "Trabajo #%s cancelado.",
-                job_id
+            worker_task = asyncio.current_task()
+            worker_is_stopping = (
+                worker_task is not None
+                and worker_task.cancelling() > 0
             )
+
+            if worker_is_stopping:
+                # Si Railway detiene/reinicia el proceso mientras se
+                # procesa un video, dejarlo pendiente para reintentar
+                # cuando vuelva a arrancar el trabajador.
+                if current_job_task and not current_job_task.done():
+                    current_job_task.cancel()
+
+                if current_job_task:
+                    await asyncio.gather(
+                        current_job_task,
+                        return_exceptions=True
+                    )
+
+                set_job_status(job_id, "pending")
+                log.info(
+                    "Trabajador detenido durante el trabajo #%s; "
+                    "se conserva como pendiente para reintento.",
+                    job_id
+                )
+                raise
+
+            # Cancelación solicitada desde el botón del video:
+            # se cancela solo el trabajo actual y la cola continúa.
+            set_job_status(job_id, "cancelled")
+            log.info("Trabajo #%s cancelado por el usuario.", job_id)
 
         except Exception:
             set_job_status(job_id, "failed")
