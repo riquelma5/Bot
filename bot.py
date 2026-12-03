@@ -299,7 +299,7 @@ QUALITY_OPTIONS = {
     },
     "balanced": {
         "name": "Equilibrada",
-        "crf": 26
+        "crf": 27
     },
     "best": {
         "name": "Mejor calidad",
