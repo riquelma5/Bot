@@ -320,7 +320,7 @@ def keyboard(user_id):
 
     row = []
 
-    for height in [144, 240, 360]:
+    for height in [144, 240, 320, 360]:
         mark = " ✅" if prefs["height"] == height else ""
 
         row.append(
@@ -1546,7 +1546,7 @@ async def callback_handler(event):
 
             height = int(value)
 
-            if height not in (144, 240, 360):
+            if height not in (144, 240, 320, 360):
                 raise ValueError("Resolución no válida")
 
             prefs["height"] = height
